@@ -4,6 +4,7 @@ import {
   Float32BufferAttribute,
   Mesh,
   OrthographicCamera,
+  PCFShadowMap,
   PlaneGeometry,
   Points,
   RepeatWrapping,
@@ -15,18 +16,22 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { groundVertex, groundFragment, skyFragment, airVertex, airFragment, siteVertex, siteFragment } from './shaders'
-import { buildSites } from './buildSites.js'
+import { createColony } from './buildings'
 
 export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingContext, onError: () => void) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true })
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene()
+  const colony = createColony()
+  scene.add(colony.root)
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
   camera.position.set(0, 3.5, 1.94)
   const controls = new OrbitControls(camera, canvas)
   controls.cursorStyle = 'grab'
   controls.maxPolarAngle = Math.PI * 0.38
   controls.minZoom = 0.85
-  controls.maxZoom = 6
+  controls.maxZoom = 12
   controls.zoomToCursor = true
   controls.screenSpacePanning = false
   controls.enableDamping = true
@@ -87,7 +92,7 @@ export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
   })
 
   // One vertex per site, in the same order as the future building slots.
-  const positions = buildSites.flatMap(({ x, y, z }) => [x, y, z])
+  const positions = colony.vacant.flatMap(({ x, y, z }) => [x, y, z])
   const sites = new BufferGeometry()
   sites.setAttribute('position', new Float32BufferAttribute(positions, 3))
   const markerSize = { value: 0 }
@@ -125,12 +130,13 @@ export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
 
   renderer.setAnimationLoop(ms => {
     // When zooming out, return the orbit center to the pole.
-    controls.maxTargetRadius = Math.min(.95, Math.max(0, 1.2 * (1 - 1 / camera.zoom)))
+    controls.maxTargetRadius = Math.min(.98, Math.max(0, 1.2 * (1 - 1 / camera.zoom)))
     controls.update()
     fit()
     const radiusPx = canvas.clientWidth * camera.zoom / (2 * camera.right)
     markerSize.value = Math.min(54, Math.max(13, radiusPx * .061)) * renderer.getPixelRatio()
     time.value = ms * 0.001
+    colony.update(time.value, radiusPx * renderer.getPixelRatio())
     if (!pending) renderer.render(scene, camera)
   })
 
@@ -139,6 +145,7 @@ export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
     observer.disconnect()
     canvas.removeEventListener('dblclick', reset)
     controls.dispose()
+    colony.dispose()
     atmosphere.dispose()
     for (const layer of layers) layer.material.dispose()
     for (const mesh of [sky, markers, ...terrain]) {
