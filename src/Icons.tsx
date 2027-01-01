@@ -29,6 +29,26 @@ const icons = {
       <path d="M9 33a5 5 0 0 1 4-5m16-15a5 5 0 0 1 4-5" strokeWidth="2.4" />
     </>
   ),
+  wheel: (
+    <>
+      <circle cx="24" cy="24" r="20" />
+      <circle cx="24" cy="24" r="14" strokeWidth="2.5" />
+      <circle cx="24" cy="24" r="4" />
+      <path d="M24 10v10m0 8v10M11.9 17l8.6 5m7 4 8.6 5m-24.2 0 8.6-5m7-4 8.6-5" />
+    </>
+  ),
+  road: (
+    <>
+      <path d="M4 43 16 5h16l12 38ZM24 6v5m0 7v6m0 8v9" />
+    </>
+  ),
+  water: (
+    <>
+      <path fill="currentColor" stroke="none" d="M24 1c-4 7-10 12-10 17a10 10 0 1 0 20 0c0-5-6-10-10-17Z" />
+      <path d="M4 31v13M15 31v13M4 37h11m5 1q0-3 3-3c3 0 4 3 1 6l-4 4h7" strokeWidth="3" />
+      <rect x="31" y="31" width="12" height="13" rx="5" strokeWidth="3" />
+    </>
+  ),
   base: <path strokeWidth="4" d="m24 3 6.4 13.6 14.8 2.1-10.7 10.4 2.6 15L24 37 10.9 44.1l2.6-15L2.8 18.7l14.8-2.1z" />,
   air: (
     <>

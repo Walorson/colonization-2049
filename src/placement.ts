@@ -87,7 +87,7 @@ export function createPlacement(
     const site = sites[uniforms.selected.value]
     ghost.scale.setScalar(footprint(site))
     if (site) {
-      ghost.position.set(site.x, .013, site.z)
+      ghost.position.set(site.x, site.y + .013, site.z)
     } else {
       screen.set(2*x/rect.width-1, 1-2*y/rect.height, 0).unproject(camera)
       camera.getWorldDirection(direction)
@@ -112,7 +112,12 @@ export function createPlacement(
     if (!site) return
     const next = purchase(game, building, site)
     if (!next) return
-    colony.place(building.icon, site, true)
+    colony.place(building.icon, site, game)
+    if (building.icon === 'water') {
+      home.target.copy(ghost.position)
+      home.orbit.phi = Math.PI / 3.2
+      home.zoom = 3.2
+    }
     game = next
     onChange(game)
   }
@@ -137,6 +142,7 @@ export function createPlacement(
     markers.geometry.dispose()
     markers.geometry = new BufferGeometry()
     markers.geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    markers.geometry.setAttribute('footprint', new Float32BufferAttribute(sites.map(footprint), 1))
     markers.visible = true
     const { signal } = listeners
     button.addEventListener('pointermove', e => {

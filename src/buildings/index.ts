@@ -2,11 +2,12 @@
   DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, Points,
   RingGeometry, ShadowMaterial,
 } from 'three'
-import { initialGame, type Kind, type Site } from '../construction'
+import { initialGame, pole, type Game, type Kind, type Site } from '../construction'
 import { airPlant } from './airPlant'
 import { greenhouse, habitat } from './domes'
 import { landingDust } from './landing'
 import { pumpjack } from './pumpjack'
+import { padRadius, polarRoad, terminal, waterStation } from './polar'
 
 type Model = { object: Group | Mesh, update?: (time: number, pixelsPerUnit: number) => void }
 
@@ -14,6 +15,8 @@ function createModel(kind: Kind): Model {
   switch (kind) {
     case 'base': return { object: habitat() }
     case 'farm': return { object: greenhouse() }
+    case 'road': return { object: terminal() }
+    case 'water': return waterStation()
     case 'air': {
       const { plant, update } = airPlant()
       return { object: plant, update }
@@ -27,6 +30,7 @@ function createModel(kind: Kind): Model {
 }
 
 export function footprint(site?: Site) {
+  if (site === pole) return padRadius
   return site?.ring === 0 ? .036 : .046
 }
 
@@ -54,7 +58,7 @@ export function createColony() {
     return model.object
   }
 
-  function place(kind: Kind, site: Site, landing = false) {
+  function place(kind: Kind, site: Site, previous?: Game) {
     const model = previews.get(kind) ?? createModel(kind)
     previews.delete(kind)
     const { object } = model
@@ -64,7 +68,8 @@ export function createColony() {
     models.push(model)
     root.add(object)
 
-    if (landing) {
+    if (previous) {
+      if (kind === 'road') root.add(polarRoad(previous))
       object.traverse(child => {
         if (child instanceof Points) child.visible = true
         if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
@@ -113,7 +118,7 @@ export function createColony() {
       for (const impact of impacts) {
         const { model, dust, start } = impact
         const elapsed = Math.max(0, seconds - start)
-        model.object.position.y = .028 * (1 - Math.min(1, elapsed / .12) ** 2)
+        model.object.position.y = dust.position.y + .028 * (1 - Math.min(1, elapsed / .12) ** 2)
         dust.material.uniforms.age.value = (elapsed - .11) / 1.15
         dust.material.uniforms.size.value = radiusPx * dust.scale.x
         if (elapsed > 1.4) {

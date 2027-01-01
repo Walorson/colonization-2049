@@ -86,13 +86,13 @@ export const airFragment = /* glsl */ `
 `
 
 export const siteVertex = /* glsl */ `
+  attribute float footprint;
   uniform float radiusPx;
   uniform float pixelRatio;
   uniform int selected;
   varying float activeSite;
   void main() {
     activeSite = gl_VertexID == selected ? 1. : 0.;
-    float footprint = length(position.xz) < .4 ? .036 : .046;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
     gl_PointSize = max(31., radiusPx * footprint * 3.4) * pixelRatio;
   }

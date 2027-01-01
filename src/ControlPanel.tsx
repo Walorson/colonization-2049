@@ -1,6 +1,6 @@
 ﻿import { Icon, type IconName } from './Icons'
 import type { PointerEvent } from 'react'
-import { availableSites, buildings, canAfford, type Building, type Game, type Resources } from './construction'
+import { availableSites, buildings, canAfford, lockReason, type Building, type Game, type Resources } from './construction'
 import './ControlPanel.css'
 
 type PanelProps = {
@@ -12,6 +12,7 @@ const resources = [
   { icon: 'minerals', name: 'Minerały' },
   { icon: 'food', name: 'Żywność' },
   { icon: 'oxygen', name: 'Tlen' },
+  { icon: 'wheel', name: 'Zasób drogi' },
 ] as const
 
 type Offer = {
@@ -22,8 +23,8 @@ type Offer = {
 }
 
 const missions: Offer[] = [
-  { icon: 'peace', name: 'Misja pokojowa', shortName: 'Pokojowa', cost: [0, 1, 3] },
-  { icon: 'offensive', name: 'Misja zaczepna', shortName: 'Zaczepna', cost: [3, 1, 0] },
+  { icon: 'peace', name: 'Misja pokojowa', shortName: 'Pokojowa', cost: [0, 1, 3, 0] },
+  { icon: 'offensive', name: 'Misja zaczepna', shortName: 'Zaczepna', cost: [3, 1, 0, 0] },
 ]
 
 function OfferTile({ offer, reason, onStart }: {
@@ -36,8 +37,9 @@ function OfferTile({ offer, reason, onStart }: {
     cost[i] ? [{ ...resource, amount: cost[i] }] : [],
   )
   const label = price.map(item => item.name + ' ' + item.amount).join(', ')
+  const tip = reason ?? (icon === 'road' || icon === 'water' ? 'Przeciągnij na biegun' : undefined)
   return (
-    <button className="offer" type="button" aria-disabled={!onStart} onPointerDown={onStart} aria-label={name + '. ' + label}>
+    <button className="offer" type="button" aria-disabled={!onStart} onPointerDown={onStart} aria-label={name + '. ' + label} aria-description={tip}>
       <span className="symbol">
         <Icon name={icon} />
         {shortName}
@@ -50,7 +52,7 @@ function OfferTile({ offer, reason, onStart }: {
           </span>
         ))}
       </span>
-      <span className="hint" aria-hidden="true">{name}{reason && <small>{reason}</small>}</span>
+      <span className="hint" aria-hidden="true">{name}{tip && <small>{tip}</small>}</span>
     </button>
   )
 }
@@ -72,8 +74,10 @@ export default function ControlPanel({ game, onDrag }: PanelProps) {
         <h2>Buduj</h2>
         <div className="offers">
           {buildings.map(offer => {
-            const reason = !canAfford(game.stock, offer.cost) ? 'Za mało zasobów'
-              : !availableSites(game, offer.icon).length ? 'Brak wolnych pól' : undefined
+            const reason = lockReason(game, offer.icon) ?? (
+              !canAfford(game.stock, offer.cost) ? 'Za mało zasobów'
+                : !availableSites(game, offer.icon).length ? 'Brak wolnych pól' : undefined
+            )
             return <OfferTile key={offer.icon} offer={offer} reason={reason}
               onStart={reason ? undefined : event => onDrag(offer, event)} />
           })}
