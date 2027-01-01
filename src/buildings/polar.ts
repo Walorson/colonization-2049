@@ -23,18 +23,11 @@ export function terminal() {
   return p.finish()
 }
 
-// The closest base can be on a different ring when the player expands sideways.
+// The fifth base is always the sole base on the innermost ring.
 export function polarRoad(game: Game) {
-  const bases = game.structures.filter(s => s.kind === 'base')
-  const ring = Math.min(...bases.map(b => b.site.ring))
-  const nearest = bases.filter(b => b.site.ring === ring)
-  // Prefer a clear approach when several bases are equally close.
-  const origin = (nearest.find(b => !game.structures.some(s =>
-    s.site.sector === b.site.sector && s.site.ring < ring,
-  )) ?? nearest[0]).site
+  const origin = game.structures.find(s => s.kind === 'base' && s.site.ring === 0)!.site
   const p = new Parts()
-  const distance = Math.hypot(origin.x,origin.z)
-  const start = distance - (origin.ring === 0 ? .032 : .042)
+  const start = Math.hypot(origin.x,origin.z) - .032
   const end = padRadius * .94
   const length = start - end
   const count = Math.ceil(length / .029)
@@ -42,11 +35,7 @@ export function polarRoad(game: Game) {
   const deck = pole.y + padRadius * .16
   function elevation(z: number) {
     const t = (start - z) / length
-    // Clear the ice shelf and, on longer routes, the next ring of buildings.
-    if (ring === 0) return .005 + (deck - .005)*t + .009*Math.sin(t*Math.PI)
-    const rise = Math.min(1, (start - z) / .12)
-    const descent = Math.min(1, (z - end) / (length - .18))
-    return .105 - .1*(1 - rise)**2 - (.105 - deck)*(1 - descent)**2
+    return .005 + (deck - .005)*t + .009*Math.sin(t*Math.PI)
   }
 
   for (let i=0; i<count; i++) {
@@ -67,7 +56,7 @@ export function polarRoad(game: Game) {
       slab(x,.001,.004,.005,size,violet)
       slab(side*.012,.0013,.001,.0006,size,white)
       slab(x,.004,.003,.0015,.008,i%2 ? lilac : orange)
-      if (i%2 === 1 && (ring === 0 || Math.abs(z-(distance-.17)) > .055)) {
+      if (i%2 === 1) {
         p.drum(.0035,y+.005,[x*.74,(y-.011)/2,z],steel,.0025,8)
         p.bar([x*.74,y-.021,z],[x*.74,y-.005,z+span*.53],.0018,black)
       }

@@ -19,7 +19,7 @@ import type { Building, Game } from './construction'
 
 export function createMars(
   canvas: HTMLCanvasElement, context: WebGL2RenderingContext,
-  onError: () => void, onChange: (game: Game) => void,
+  onError: () => void, getGame: () => Game, onChange: (game: Game) => void,
 ) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true })
   renderer.shadowMap.enabled = true
@@ -93,7 +93,7 @@ export function createMars(
     return plane
   })
 
-  const placement = createPlacement(renderer, camera, controls, colony, onChange)
+  const placement = createPlacement(renderer, camera, controls, colony, getGame, onChange)
   scene.add(placement.markers)
 
   // Keep the entire equator in frame even when looking straight down.

@@ -99,17 +99,19 @@ export const siteVertex = /* glsl */ `
 `
 
 export const siteFragment = /* glsl */ `
+  uniform bool upgrading;
   varying float activeSite;
   void main() {
     float r = length(gl_PointCoord - .5) * 2.;
     float aa = .6 * fwidth(r);
-    float radius = mix(.45, .71, activeSite);
+    float radius = upgrading ? mix(.69, .79, activeSite) : mix(.45, .71, activeSite);
     float ring = 1. - smoothstep(.052 - aa, .052 + aa, abs(r - radius));
     float glow = 1. - smoothstep(.04, .29, abs(r - radius));
-    float core = (1. - activeSite) * (1. - smoothstep(.16 - aa, .16 + aa, r));
+    float opaque = upgrading ? 0. : 1. - activeSite;
+    float core = opaque * (1. - smoothstep(.16 - aa, .16 + aa, r));
     vec3 tint = mix(vec3(1.,.72,.24), vec3(.24,1.,.73), activeSite);
     vec3 color = mix(tint, vec3(1.), ring * .62 + core);
-    float fill = (1. - smoothstep(radius-aa, radius+aa, r)) * (1. - activeSite);
+    float fill = (1. - smoothstep(radius-aa, radius+aa, r)) * opaque;
     color = mix(color, vec3(.19,.064,.035), fill * (1. - ring) * (1. - core));
     gl_FragColor = vec4(color, max(.84 * fill, max(core, max(ring, .8*glow))));
   }

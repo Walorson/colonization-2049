@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import ControlPanel from './ControlPanel'
-import { initialGame, won } from './construction'
+import { exchange, initialGame, won, type Game } from './construction'
 import { Icon } from './Icons'
 import type { createMars } from './mars'
 
@@ -8,7 +8,19 @@ function App() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const map = useRef<ReturnType<typeof createMars> | null>(null)
   const [game, setGame] = useState(initialGame)
+  const current = useRef(initialGame)
   const [failed, setFailed] = useState(false)
+
+  // Pointer events in the scene must see the latest balance even before React renders.
+  const commit = useCallback((next: Game) => {
+    current.current = next
+    setGame(next)
+  }, [])
+
+  function trade(from: number, to: number) {
+    const next = exchange(current.current, from, to)
+    if (next) commit(next)
+  }
 
   useEffect(() => {
     const element = canvas.current
@@ -22,7 +34,7 @@ function App() {
       if (!active) return
       const context = element.getContext('webgl2', { antialias: true, alpha: true })
       if (!context) return onError()
-      map.current = createMars(element, context, onError, setGame)
+      map.current = createMars(element, context, onError, () => current.current, commit)
     }).catch(onError)
 
     return () => {
@@ -30,7 +42,7 @@ function App() {
       map.current?.dispose()
       map.current = null
     }
-  }, [])
+  }, [commit])
 
   return (
     <main>
@@ -49,7 +61,7 @@ function App() {
           <button type="button" onClick={() => window.location.reload()}>Nowa gra</button>
         </section>
       )}
-      <ControlPanel game={game} onDrag={(building, event) => {
+      <ControlPanel game={game} onTrade={trade} onDrag={(building, event) => {
         map.current?.start(building, event.nativeEvent, event.currentTarget)
       }} />
     </main>

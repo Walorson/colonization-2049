@@ -5,14 +5,16 @@
 import { initialGame, pole, type Game, type Kind, type Site } from '../construction'
 import { airPlant } from './airPlant'
 import { greenhouse, habitat } from './domes'
+import { laboratoryModel } from './laboratory'
 import { landingDust } from './landing'
 import { pumpjack } from './pumpjack'
 import { padRadius, polarRoad, terminal, waterStation } from './polar'
 
 type Model = { object: Group | Mesh, update?: (time: number, pixelsPerUnit: number) => void }
 
-function createModel(kind: Kind): Model {
+function createModel(kind: Kind, upgraded: boolean): Model {
   switch (kind) {
+    case 'lab': return { object: laboratoryModel(upgraded) }
     case 'base': return { object: habitat() }
     case 'farm': return { object: greenhouse() }
     case 'road': return { object: terminal() }
@@ -29,6 +31,15 @@ function createModel(kind: Kind): Model {
   }
 }
 
+function disposeMeshes(object: Group | Mesh) {
+  object.traverse(part => {
+    if (part instanceof Mesh || part instanceof Points) {
+      part.geometry.dispose()
+      part.material.dispose()
+    }
+  })
+}
+
 export function footprint(site?: Site) {
   if (site === pole) return padRadius
   return site?.ring === 0 ? .036 : .046
@@ -36,14 +47,15 @@ export function footprint(site?: Site) {
 
 export function createColony() {
   const root = new Group()
-  const models: Model[] = []
+  const models = new Set<Model>()
+  let lab: Model | undefined
   const previews = new Map<Kind, Model>()
   const impacts = new Set<{ model: Model, dust: ReturnType<typeof landingDust>, start: number }>()
 
   function preview(kind: Kind) {
     const cached = previews.get(kind)
     if (cached) return cached.object
-    const model = createModel(kind)
+    const model = createModel(kind, Boolean(lab))
     model.object.traverse(child => {
       if (child instanceof Points) child.visible = false
       if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
@@ -59,13 +71,21 @@ export function createColony() {
   }
 
   function place(kind: Kind, site: Site, previous?: Game) {
-    const model = previews.get(kind) ?? createModel(kind)
+    const model = previews.get(kind) ?? createModel(kind, Boolean(lab))
     previews.delete(kind)
     const { object } = model
     object.visible = true
     object.scale.setScalar(footprint(site))
     object.position.set(site.x, site.y, site.z)
-    models.push(model)
+    if (kind === 'lab') {
+      if (lab) {
+        models.delete(lab)
+        lab.object.removeFromParent()
+        disposeMeshes(lab.object)
+      }
+      lab = model
+    }
+    models.add(model)
     root.add(object)
 
     if (previous) {
@@ -113,6 +133,11 @@ export function createColony() {
 
   return {
     root, preview, place,
+    highlightLab(active: boolean) {
+      if (lab?.object instanceof Mesh && lab.object.material instanceof MeshStandardMaterial) {
+        lab.object.material.emissive.setHex(active ? 0x168563 : 0)
+      }
+    },
     update(seconds: number, radiusPx: number) {
       for (const { object, update } of models) update?.(seconds, radiusPx * object.scale.x)
       for (const impact of impacts) {
@@ -131,12 +156,7 @@ export function createColony() {
     },
     dispose() {
       sun.shadow.dispose()
-      root.traverse(part => {
-        if (part instanceof Mesh || part instanceof Points) {
-          part.geometry.dispose()
-          part.material.dispose()
-        }
-      })
+      disposeMeshes(root)
     },
   }
 }

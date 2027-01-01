@@ -5,7 +5,7 @@
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { footprint, type createColony } from './buildings'
 import {
-  availableSites, canAfford, initialGame, purchase, type Building, type Game, type Site,
+  availableSites, canAfford, laboratory, purchase, type Building, type Game, type Site,
 } from './construction'
 import { siteFragment, siteVertex } from './shaders'
 
@@ -21,15 +21,15 @@ type Drag = {
 
 export function createPlacement(
   renderer: WebGLRenderer, camera: OrthographicCamera, controls: OrbitControls,
-  colony: Colony, onChange: (game: Game) => void,
+  colony: Colony, getGame: () => Game, onChange: (game: Game) => void,
 ) {
   const canvas = renderer.domElement
-  let game = initialGame
   let drag: Drag | null = null
   const screen = new Vector3()
   const direction = new Vector3()
   const uniforms = {
     radiusPx: { value: 0 }, pixelRatio: { value: 1 }, selected: { value: -1 },
+    upgrading: { value: false },
   }
   const markers = new Points(new BufferGeometry(), new ShaderMaterial({
     uniforms, vertexShader: siteVertex, fragmentShader: siteFragment,
@@ -68,7 +68,8 @@ export function createPlacement(
     const radius = rect.width * camera.zoom / (2 * camera.right)
     uniforms.radiusPx.value = radius
     uniforms.pixelRatio.value = renderer.getPixelRatio()
-    ghost.visible = x >= 0 && x < rect.width && y >= 0 && y < rect.height
+    // Pointer capture keeps reporting the button even over the open exchange drawer.
+    ghost.visible = document.elementFromPoint(pointer.clientX, pointer.clientY) === canvas
     uniforms.selected.value = -1
     if (!ghost.visible) return
 
@@ -87,6 +88,7 @@ export function createPlacement(
     const site = sites[uniforms.selected.value]
     ghost.scale.setScalar(footprint(site))
     if (site) {
+      if (uniforms.upgrading.value) ghost.visible = false
       ghost.position.set(site.x, site.y + .013, site.z)
     } else {
       screen.set(2*x/rect.width-1, 1-2*y/rect.height, 0).unproject(camera)
@@ -109,7 +111,9 @@ export function createPlacement(
     lastTime = performance.now()
     const site = drop && pointAt({ ...active, pointer: drop })
     ghost.visible = false
+    colony.highlightLab(false)
     if (!site) return
+    const game = getGame()
     const next = purchase(game, building, site)
     if (!next) return
     colony.place(building.icon, site, game)
@@ -118,11 +122,11 @@ export function createPlacement(
       home.orbit.phi = Math.PI / 3.2
       home.zoom = 3.2
     }
-    game = next
-    onChange(game)
+    onChange(next)
   }
 
   function start(building: Building, pointer: PointerEvent, button: HTMLButtonElement) {
+    const game = getGame()
     if (drag || pointer.button !== 0 || !pointer.isPrimary || !canAfford(game.stock, building.cost)) return
     const sites = availableSites(game, building.icon)
     if (!sites.length) return
@@ -138,6 +142,8 @@ export function createPlacement(
     lastTime = performance.now()
     const listeners = new AbortController()
     drag = { building, button, sites, pointer, listeners, ghost: colony.preview(building.icon) }
+    uniforms.upgrading.value = building.icon === 'lab' && !!laboratory(game)
+    colony.highlightLab(uniforms.upgrading.value)
     const positions = sites.flatMap(({ x, y, z }) => [x, y, z])
     markers.geometry.dispose()
     markers.geometry = new BufferGeometry()

@@ -37,6 +37,14 @@ const icons = {
       <path d="M24 10v10m0 8v10M11.9 17l8.6 5m7 4 8.6 5m-24.2 0 8.6-5m7-4 8.6-5" />
     </>
   ),
+  lab: (
+    <>
+      <path d="M16 4h16M19 4v13L6 38q-3 6 4 6h28q7 0 4-6L29 17V4" />
+      <path d="M13 27q6-3 11 0t11 0" />
+      <circle cx="19" cy="35" r="2.5" fill="currentColor" stroke="none" />
+      <circle cx="29" cy="37" r="1.8" fill="currentColor" stroke="none" />
+    </>
+  ),
   road: (
     <>
       <path d="M4 43 16 5h16l12 38ZM24 6v5m0 7v6m0 8v9" />
