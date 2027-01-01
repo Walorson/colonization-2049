@@ -7,6 +7,8 @@ body {
 
 main {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   height: 100dvh;
   overflow: hidden;
@@ -19,6 +21,8 @@ canvas, p {
 
 canvas {
   display: block;
+  min-height: 0;
+  min-width: 0;
   width: 100%;
   height: 100%;
   touch-action: none;

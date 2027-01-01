@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ControlPanel from './ControlPanel'
 
 function App() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -33,6 +34,7 @@ function App() {
         aria-label="Mapa 3D Marsa. Przeciągnij, aby obracać. Kółko myszy zmienia powiększenie, prawy przycisk przesuwa widok. Dwuklik przywraca widok początkowy."
       />
       {failed && <p>Nie udało się wczytać mapy. Sprawdź obsługę WebGL 2 i odśwież stronę.</p>}
+      <ControlPanel />
     </main>
   )
 }

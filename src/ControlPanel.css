@@ -1,0 +1,402 @@
+﻿.panel {
+  --steel: url('./assets/steel.svg');
+  --edge: inset 0 1px #ffffff90, inset 0 -2px #0006, 0 1px 2px #0008;
+  --indent: 0 1px 0 #ffffff9e, 0 -1px 0 #171b20, inset 0 2px 4px #000a;
+  --divider: 1.18em;
+  --paint: var(--steel), linear-gradient(105deg, #fc963a, #d45612 55%, #ff8c25);
+  box-sizing: border-box;
+  width: 100%;
+  height: 10em;
+  position: relative;
+  display: grid;
+  grid-template-columns: 22fr 49fr 24fr 5fr;
+  grid-template-areas: "resources construction missions exchange";
+  font: bold clamp(11.5px, min(1.1vw, 1.8dvh), 16px)/1 Bahnschrift, "Arial Narrow", sans-serif;
+  color: #f0f3f5;
+  background:
+    var(--steel),
+    linear-gradient(112deg, #fff1 10%, transparent 16% 35%, #fff2 43%, transparent 55%),
+    linear-gradient(#a6afb4, #77828b 15%, #606b75 72%, #48535c 96%, #2b323a);
+  border-top: 2px solid #d5dadb;
+  border-bottom: 3px solid #21262a;
+  box-shadow: 0 -2px #444b52, 0 -5px #17191c, 0 -10px 24px #0008, inset 0 3px #fff3, inset 0 -2px #0006;
+  user-select: none;
+}
+
+.panel *, .panel ::before, .panel ::after {
+  box-sizing: border-box;
+}
+
+.panel button {
+  position: relative;
+  font: inherit;
+  color: inherit;
+  text-transform: uppercase;
+  padding: 0;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.panel section {
+  position: relative;
+  min-width: 0;
+  padding: .8em 1.2em .9em;
+}
+
+.construction, .missions {
+  display: flex;
+  flex-direction: column;
+  gap: .45em;
+}
+
+.panel :is(.construction, .missions, .exchange) {
+  margin-left: var(--divider);
+}
+
+/* Painted ribs with a recessed fastener at each end. */
+.panel :is(.construction, .missions, .exchange)::before {
+  --bolt: radial-gradient(circle, #14191d 0 16%, #43484c 19% 34%, #25282a 38% 43%, #ffe1ad88 46% 52%, transparent 57%);
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 0;
+  bottom: 0;
+  width: var(--divider);
+  background:
+    var(--bolt) center .38em / .88em .88em no-repeat,
+    var(--bolt) center bottom .38em / .88em .88em no-repeat,
+    linear-gradient(90deg, #0006, #ffdb9870 13%, transparent 27% 76%, #0005 94%),
+    var(--paint);
+  border-inline: 1px solid #512b13;
+  box-shadow: 1px 0 3px #0008, -1px 0 1px #0005, inset 0 2px #ffcd8d;
+}
+
+.panel h2 {
+  display: flex;
+  align-items: center;
+  gap: .56em;
+  margin: 0;
+  color: #151d23;
+  font-size: 1.13em;
+  line-height: 1.1;
+  letter-spacing: .105em;
+  text-transform: uppercase;
+  text-shadow: 0 1px #ffffff70;
+}
+
+.panel h2::before, .panel h2::after {
+  content: "";
+  display: block;
+}
+
+.panel h2::before {
+  width: 1.12em;
+  height: .75em;
+  margin-left: .14em;
+  transform: skewX(-24deg);
+  background: repeating-linear-gradient(90deg, #ff7821 0 23%, transparent 23% 38%);
+  filter: drop-shadow(0 1px 1px #321403ac);
+}
+
+.panel h2::after {
+  flex: 1;
+  height: 2px;
+  background: #39434b;
+  box-shadow: 0 1px #ffffff5c;
+}
+
+.panel .minerals { --ink: #ff923c; --light: #ffae46; --middle: #ef7215; --dark: #a63b08; }
+.panel .food { --ink: #8ce373; --light: #85d668; --middle: #41a647; --dark: #17613c; }
+.panel .oxygen { --ink: #58c8ff; --light: #64d4ff; --middle: #158ed6; --dark: #1654a3; }
+
+.inventory {
+  grid-area: resources;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: .8em;
+}
+
+.card, .offer, .exchange {
+  position: relative;
+  border-radius: .46em;
+  border: .22em solid #20262b;
+  box-shadow: var(--indent);
+}
+
+.card {
+  width: min(30%, 5.85em);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  color: white;
+  background: var(--steel), linear-gradient(140deg, #fff3, transparent 42%),
+    linear-gradient(var(--light), var(--middle) 37%, var(--dark));
+  box-shadow: var(--indent), inset 0 0 0 1px #ffffff57;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: .22em;
+  border: 1px solid #ffffff3d;
+  border-radius: .14em;
+}
+
+.card svg {
+  height: 46%;
+  width: 76%;
+  filter: drop-shadow(0 2px 1px #0005);
+}
+
+.card strong {
+  width: 74%;
+  text-align: center;
+  font-size: 2.24em;
+  line-height: 1;
+  padding-top: .13em;
+  border-top: 1px solid #ffffff69;
+  text-shadow: 0 2px 2px #0007;
+}
+
+.construction { grid-area: construction; }
+.missions { grid-area: missions; }
+
+.offers {
+  flex: 1;
+  display: grid;
+  gap: .75em;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.offer {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  background: linear-gradient(#151b21, #20282e);
+  text-shadow: 0 1px 2px #000;
+}
+
+.symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  border-radius: .27em;
+  background: var(--steel), linear-gradient(140deg, #fff1, transparent 37%),
+    linear-gradient(#49535e, #303942 60%, #28313c);
+  box-shadow: var(--edge);
+}
+
+.symbol svg {
+  width: min(70%, 3.95em);
+  height: 72%;
+  color: #edf2f2;
+  filter: drop-shadow(0 2px 1px #06090cb3);
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .25em;
+  width: 41%;
+}
+
+.price span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .22em;
+  font-size: 1.33em;
+  font-variant-numeric: tabular-nums;
+}
+
+.price svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--ink);
+  stroke-width: 4.2;
+}
+
+.missions .offers {
+  grid-template-columns: 100%;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: .46em;
+}
+
+.missions .symbol {
+  font-size: 1.04em;
+  letter-spacing: .045em;
+  justify-content: flex-start;
+  padding-inline: .62em;
+  gap: .48em;
+}
+
+.missions .symbol svg {
+  width: 1.58em;
+  height: 1.58em;
+}
+
+.missions .price {
+  flex-direction: row;
+  align-items: center;
+  gap: .75em;
+}
+
+.exchange {
+  grid-area: exchange;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .56em;
+  background: var(--steel), linear-gradient(110deg, #707e89, #36414c 70%);
+  box-shadow: var(--edge);
+  letter-spacing: .12em;
+  text-shadow: 0 1px 2px #000;
+}
+
+.exchange span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 1.16em;
+}
+
+.exchange svg {
+  width: 1.8em;
+  height: 1.8em;
+  color: #ff8e38;
+  filter: drop-shadow(0 1px 1px #0008);
+}
+
+.hint {
+  position: absolute;
+  pointer-events: none;
+  bottom: calc(100% + 1em);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: .72em 1em;
+  font-size: max(14px, 1em);
+  line-height: 1.25;
+  width: max-content;
+  max-width: 46vw;
+  text-align: center;
+  text-transform: none;
+  color: #fff;
+  background: #182028;
+  border: 1px solid #65717a;
+  border-bottom: 2px solid var(--ink, #ff862c);
+  box-shadow: 0 4px 14px #0007;
+  border-radius: 4px;
+  visibility: hidden;
+}
+
+.hint::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: var(--ink, #ff862c);
+}
+
+.inventory .card:first-child .hint {
+  left: 0;
+  transform: none;
+}
+
+.inventory .card:first-child .hint::before { left: 25%; }
+
+.panel :is(.card, .offer):is(:hover, :focus-visible) .hint { visibility: visible; }
+
+@media (hover: none) {
+  .panel :is(.card, .offer):focus .hint { visibility: visible; }
+}
+.panel :is(.card, .offer, .exchange):is(:hover, :focus-visible) {
+  outline: 2px solid var(--ink, #ffa150);
+  outline-offset: -1px;
+}
+
+.offer:is(:hover, :focus-visible) .symbol {
+  color: white;
+  background: var(--steel), linear-gradient(#686f76, #383e45);
+}
+
+@media (max-width: 940px) {
+  .panel {
+    --divider: 1em;
+    grid-template-columns: 21fr 47fr 27fr 5fr;
+    font-size: clamp(10px, 1.32vw, 11.5px);
+  }
+
+  .panel section { padding-inline: .62em; }
+  .offers, .inventory { gap: .45em; }
+  .missions .price { gap: .38em; }
+  .missions .symbol { gap: .28em; padding-inline: .36em; }
+}
+
+@media (max-width: 679px) and (min-height: 481px), (max-width: 559px) {
+  .panel {
+    --divider: .93em;
+    grid-template-columns: 41fr 59fr 4em;
+    grid-template-areas:
+      "resources missions exchange"
+      "construction construction construction";
+    grid-template-rows: 1fr 1fr;
+    font-size: clamp(10px, 2.8vw, 13px);
+    height: 19em;
+  }
+
+  .panel section {
+    min-height: 0;
+    padding: .56em;
+  }
+
+  .panel .construction {
+    margin-left: 0;
+    padding-top: 1em;
+  }
+
+  .panel .construction::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: .42em;
+    border: 0;
+    background: var(--paint);
+  }
+
+  .price { width: 43%; }
+  .price span { font-size: 1.24em; }
+  .missions .price { width: 40%; }
+  .missions .symbol { letter-spacing: 0; }
+  .card strong { font-size: 1.88em; }
+  .exchange span { font-size: 1.05em; }
+  .exchange svg { width: 1.52em; height: 1.52em; }
+  .construction .offer:last-child .hint { left: auto; right: 0; transform: none; }
+}
+
+@media (min-width: 560px) and (max-width: 679px) and (max-height: 480px) {
+  .panel { font-size: 9.5px; }
+  .missions .symbol svg { display: none; }
+  .missions .symbol { justify-content: center; }
+  .price span { gap: .1em; }
+  .missions .price { gap: .24em; }
+}
+
+@media (max-width: 374px) {
+  .panel { grid-template-columns: 38fr 62fr 3.65em; }
+  .missions .symbol svg { display: none; }
+  .missions .symbol { justify-content: center; }
+  .offers, .inventory { gap: .3em; }
+  .price span { gap: .1em; }
+  .card { border-width: 1px; }
+}
+
