@@ -1,12 +1,9 @@
 import {
-  BufferGeometry,
   CylinderGeometry,
-  Float32BufferAttribute,
   Mesh,
   OrthographicCamera,
   PCFShadowMap,
   PlaneGeometry,
-  Points,
   RepeatWrapping,
   RingGeometry,
   Scene,
@@ -15,10 +12,15 @@ import {
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { groundVertex, groundFragment, skyFragment, airVertex, airFragment, siteVertex, siteFragment } from './shaders'
+import { groundVertex, groundFragment, skyFragment, airVertex, airFragment } from './shaders'
 import { createColony } from './buildings'
+import { createPlacement } from './placement'
+import type { Building, Game } from './construction'
 
-export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingContext, onError: () => void) {
+export function createMars(
+  canvas: HTMLCanvasElement, context: WebGL2RenderingContext,
+  onError: () => void, onChange: (game: Game) => void,
+) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
@@ -91,19 +93,8 @@ export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
     return plane
   })
 
-  // One vertex per site, in the same order as the future building slots.
-  const positions = colony.vacant.flatMap(({ x, y, z }) => [x, y, z])
-  const sites = new BufferGeometry()
-  sites.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  const markerSize = { value: 0 }
-  const markers = new Points(sites, new ShaderMaterial({
-    vertexShader: siteVertex, fragmentShader: siteFragment,
-    uniforms: { markerSize },
-    // The full marker faces the camera, including the half below the ground plane.
-    transparent: true, depthWrite: false, depthTest: false,
-  }))
-  markers.renderOrder = 3
-  scene.add(markers)
+  const placement = createPlacement(renderer, camera, controls, colony, onChange)
+  scene.add(placement.markers)
 
   // Keep the entire equator in frame even when looking straight down.
   function fit() {
@@ -130,29 +121,38 @@ export function createMars(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
 
   renderer.setAnimationLoop(ms => {
     // When zooming out, return the orbit center to the pole.
-    controls.maxTargetRadius = Math.min(.98, Math.max(0, 1.2 * (1 - 1 / camera.zoom)))
+    placement.moveCamera(ms)
+    controls.maxTargetRadius = controls.enabled ? Math.min(.98, Math.max(0, 1.2 * (1 - 1 / camera.zoom))) : Infinity
+    controls.enableDamping = controls.enabled
     controls.update()
     fit()
     const radiusPx = canvas.clientWidth * camera.zoom / (2 * camera.right)
-    markerSize.value = Math.min(54, Math.max(13, radiusPx * .061)) * renderer.getPixelRatio()
+    placement.update()
     time.value = ms * 0.001
     colony.update(time.value, radiusPx * renderer.getPixelRatio())
     if (!pending) renderer.render(scene, camera)
   })
 
-  return () => {
+  function dispose() {
     renderer.setAnimationLoop(null)
     observer.disconnect()
     canvas.removeEventListener('dblclick', reset)
+    placement.dispose()
     controls.dispose()
     colony.dispose()
     atmosphere.dispose()
     for (const layer of layers) layer.material.dispose()
-    for (const mesh of [sky, markers, ...terrain]) {
+    for (const mesh of [sky, ...terrain]) {
       mesh.geometry.dispose()
       mesh.material.dispose()
     }
     for (const texture of [heightMap, surface, wind]) texture.dispose()
     renderer.dispose()
+  }
+  return {
+    start(building: Building, event: PointerEvent, button: HTMLButtonElement) {
+      if (!pending) placement.start(building, event, button)
+    },
+    dispose,
   }
 }

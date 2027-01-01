@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "terrain": "node scripts/terrain.mjs"
+    "terrain": "node scripts/terrain.mjs",
+    "test": "node --experimental-strip-types --test tests/construction.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

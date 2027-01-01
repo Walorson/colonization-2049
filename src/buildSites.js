@@ -1,6 +1,6 @@
 // Radius 1 is the equator. Each ring starts at the top and runs clockwise.
 const rings = 5
-const sectors = 24
+export const sectors = 24
 const inner = 0.30
 const outer = 0.98
 

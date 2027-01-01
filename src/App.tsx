@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import ControlPanel from './ControlPanel'
+import { initialGame } from './construction'
+import type { createMars } from './mars'
 
 function App() {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const map = useRef<ReturnType<typeof createMars> | null>(null)
+  const [game, setGame] = useState(initialGame)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -10,7 +14,6 @@ function App() {
     if (!element) return
 
     let active = true
-    let dispose: (() => void) | undefined
     const onError = () => {
       if (active) setFailed(true)
     }
@@ -18,12 +21,13 @@ function App() {
       if (!active) return
       const context = element.getContext('webgl2', { antialias: true, alpha: true })
       if (!context) return onError()
-      dispose = createMars(element, context, onError)
+      map.current = createMars(element, context, onError, setGame)
     }).catch(onError)
 
     return () => {
       active = false
-      dispose?.()
+      map.current?.dispose()
+      map.current = null
     }
   }, [])
 
@@ -34,7 +38,9 @@ function App() {
         aria-label="Mapa 3D Marsa. Przeciągnij, aby obracać. Kółko myszy zmienia powiększenie, prawy przycisk przesuwa widok. Dwuklik przywraca widok początkowy."
       />
       {failed && <p>Nie udało się wczytać mapy. Sprawdź obsługę WebGL 2 i odśwież stronę.</p>}
-      <ControlPanel />
+      <ControlPanel game={game} onDrag={(building, event) => {
+        map.current?.start(building, event.nativeEvent, event.currentTarget)
+      }} />
     </main>
   )
 }

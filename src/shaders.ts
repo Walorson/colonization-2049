@@ -86,24 +86,34 @@ export const airFragment = /* glsl */ `
 `
 
 export const siteVertex = /* glsl */ `
-  uniform float markerSize;
+  uniform float radiusPx;
+  uniform float pixelRatio;
+  uniform int selected;
+  varying float activeSite;
   void main() {
+    activeSite = gl_VertexID == selected ? 1. : 0.;
+    float footprint = length(position.xz) < .4 ? .036 : .046;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-    gl_PointSize = markerSize;
+    gl_PointSize = max(31., radiusPx * footprint * 3.4) * pixelRatio;
   }
 `
 
 export const siteFragment = /* glsl */ `
+  varying float activeSite;
   void main() {
     float r = length(gl_PointCoord - .5) * 2.;
-    float aa = fwidth(r) * .55;
-    float center = 1. - smoothstep(.39 - aa, .39 + aa, r);
-    float glow = .7 * (1. - smoothstep(.3, 1., r));
-    vec3 color = mix(vec3(.99, .24, .12), vec3(.16, .046, .044), center);
-    gl_FragColor = vec4(color, mix(glow, .91, center));
+    float aa = .6 * fwidth(r);
+    float radius = mix(.45, .71, activeSite);
+    float ring = 1. - smoothstep(.052 - aa, .052 + aa, abs(r - radius));
+    float glow = 1. - smoothstep(.04, .29, abs(r - radius));
+    float core = (1. - activeSite) * (1. - smoothstep(.16 - aa, .16 + aa, r));
+    vec3 tint = mix(vec3(1.,.72,.24), vec3(.24,1.,.73), activeSite);
+    vec3 color = mix(tint, vec3(1.), ring * .62 + core);
+    float fill = (1. - smoothstep(radius-aa, radius+aa, r)) * (1. - activeSite);
+    color = mix(color, vec3(.19,.064,.035), fill * (1. - ring) * (1. - core));
+    gl_FragColor = vec4(color, max(.84 * fill, max(core, max(ring, .8*glow))));
   }
 `
-
 export const skyFragment = /* glsl */ `
   float hash(vec2 p) {
     vec3 v = fract(vec3(p.xyx) * .1031);

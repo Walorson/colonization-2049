@@ -1,50 +1,104 @@
-import {
-  DirectionalLight, Group, HemisphereLight, Mesh, Points, RingGeometry, ShadowMaterial,
+﻿import {
+  DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, Points,
+  RingGeometry, ShadowMaterial,
 } from 'three'
-import { buildSites } from '../buildSites.js'
+import { initialGame, type Kind, type Site } from '../construction'
 import { airPlant } from './airPlant'
 import { greenhouse, habitat } from './domes'
+import { landingDust } from './landing'
 import { pumpjack } from './pumpjack'
 
-const scale = .046
+type Model = { object: Group | Mesh, update?: (time: number, pixelsPerUnit: number) => void }
+
+function createModel(kind: Kind): Model {
+  switch (kind) {
+    case 'base': return { object: habitat() }
+    case 'farm': return { object: greenhouse() }
+    case 'air': {
+      const { plant, update } = airPlant()
+      return { object: plant, update }
+    }
+    case 'mine': {
+      const { rig, update } = pumpjack()
+      update(0)
+      return { object: rig, update }
+    }
+  }
+}
+
+export function footprint(site?: Site) {
+  return site?.ring === 0 ? .036 : .046
+}
 
 export function createColony() {
   const root = new Group()
-  const mine = pumpjack()
-  const oxygen = airPlant()
-  const occupied = new Set<number>()
+  const models: Model[] = []
+  const previews = new Map<Kind, Model>()
+  const impacts = new Set<{ model: Model, dust: ReturnType<typeof landingDust>, start: number }>()
 
-  // Ring and sector are zero-based, with sector 12 at the bottom of the map.
-  function place(model: Mesh | Group, ring: number, sector: number) {
-    const site = buildSites.find(s => s.ring === ring && s.sector === sector)!
-    occupied.add(site.id)
-    model.scale.setScalar(scale)
-    model.position.set(site.x, site.y, site.z)
-    root.add(model)
+  function preview(kind: Kind) {
+    const cached = previews.get(kind)
+    if (cached) return cached.object
+    const model = createModel(kind)
+    model.object.traverse(child => {
+      if (child instanceof Points) child.visible = false
+      if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
+        child.castShadow = false
+        child.material.transparent = true
+        child.material.opacity = .68
+      }
+    })
+    model.object.visible = false
+    previews.set(kind, model)
+    root.add(model.object)
+    return model.object
   }
-  place(habitat(), 4, 12)
-  place(mine.rig, 3, 12)
-  place(greenhouse(), 4, 13)
-  place(oxygen.plant, 4, 11)
+
+  function place(kind: Kind, site: Site, landing = false) {
+    const model = previews.get(kind) ?? createModel(kind)
+    previews.delete(kind)
+    const { object } = model
+    object.visible = true
+    object.scale.setScalar(footprint(site))
+    object.position.set(site.x, site.y, site.z)
+    models.push(model)
+    root.add(object)
+
+    if (landing) {
+      object.traverse(child => {
+        if (child instanceof Points) child.visible = true
+        if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
+          child.castShadow = true
+          child.material.transparent = false
+          child.material.opacity = 1
+        }
+      })
+      const dust = landingDust()
+      dust.position.copy(object.position)
+      dust.scale.copy(object.scale)
+      root.add(dust)
+      impacts.add({ model, dust, start: performance.now() / 1000 })
+    }
+  }
+
+  for (const { kind, site } of initialGame.structures) place(kind, site)
 
   // Match the direction of the sunlight baked into the terrain.
   const sun = new DirectionalLight(0xffeed9, 2.45)
-  sun.target.position.set(0,0,.9)
-  sun.position.set(-.8,1,.35)
+  sun.position.set(-1.6,2,-1.1)
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024,1024)
-  Object.assign(sun.shadow.camera, {left:-.4,right:.4,top:.4,bottom:-.4,near:.5,far:2.4})
+  sun.shadow.mapSize.set(2048,2048)
+  Object.assign(sun.shadow.camera, {left:-1.1,right:1.1,top:1.1,bottom:-1.1,near:1,far:4})
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.normalBias = .00032
+  sun.shadow.normalBias = .00045
   sun.shadow.bias = -.00012
   const fill = new HemisphereLight(0xe4f3ff,0xffb083,1.64)
   const rim = new DirectionalLight(0xd1ebff,.85)
   rim.position.set(1,.35,1)
   root.add(sun,sun.target,fill,rim)
 
-  // Only the occupied sector needs a receiver for the moving shadows.
   const ground = new Mesh(
-    new RingGeometry(.72,1,128,1,Math.PI*1.5-.42,.84).rotateX(-Math.PI/2),
+    new RingGeometry(.2,1,256).rotateX(-Math.PI/2),
     new ShadowMaterial({color:0x30131a, opacity:.48, depthWrite:false}),
   )
   ground.receiveShadow = true
@@ -53,11 +107,22 @@ export function createColony() {
   root.add(ground)
 
   return {
-    root,
-    vacant: buildSites.filter(site => !occupied.has(site.id)),
+    root, preview, place,
     update(seconds: number, radiusPx: number) {
-      mine.update(seconds)
-      oxygen.update(seconds, radiusPx * scale)
+      for (const { object, update } of models) update?.(seconds, radiusPx * object.scale.x)
+      for (const impact of impacts) {
+        const { model, dust, start } = impact
+        const elapsed = Math.max(0, seconds - start)
+        model.object.position.y = .028 * (1 - Math.min(1, elapsed / .12) ** 2)
+        dust.material.uniforms.age.value = (elapsed - .11) / 1.15
+        dust.material.uniforms.size.value = radiusPx * dust.scale.x
+        if (elapsed > 1.4) {
+          impacts.delete(impact)
+          dust.removeFromParent()
+          dust.geometry.dispose()
+          dust.material.dispose()
+        }
+      }
     },
     dispose() {
       sun.shadow.dispose()
@@ -70,4 +135,3 @@ export function createColony() {
     },
   }
 }
-

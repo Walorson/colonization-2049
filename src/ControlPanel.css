@@ -400,3 +400,18 @@
   .card { border-width: 1px; }
 }
 
+
+.panel .construction .offer {
+  cursor: grab;
+  touch-action: none;
+}
+
+.construction .offer[aria-disabled="true"] { cursor: not-allowed; }
+.construction .offer[aria-disabled="true"] :is(.symbol, .price) { opacity: .48; }
+.hint small { display: block; color: #ffb771; margin-top: .35em; }
+.panel .construction .offer.dragging {
+  cursor: grabbing;
+  outline: 2px solid #ffa150;
+  outline-offset: -1px;
+}
+.panel .construction .offer.dragging .hint { visibility: hidden; }
